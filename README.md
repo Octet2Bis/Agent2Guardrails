@@ -1,21 +1,21 @@
 # ai-agent-audit
 
-An audit of what AI agents return, before anything they produce is used. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person. Measured on planted errors in fictional data.
+A control layer for AI agents in a go-to-market stack: nothing an agent returns reaches the CRM or a prospect before it is checked. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person. Measured on planted errors in fictional data.
 
 ## Why
 
-An agent rarely fails in a visible way: it fills every field, with confidence. "40 years of heritage" becomes 40 years of experience, a team that meets at the office twice a week becomes fully remote, an email greets the wrong person or quotes a figure the company never published. Validating the output's format, the check most pipelines have, sees none of this.
+Sales and RevOps teams now let agents qualify records, research accounts and draft first emails. An agent rarely fails in a visible way: it fills every field, with confidence. A company that closed its Berlin office is said to be opening one, "40 years of heritage" becomes 40 years of experience, an office twice a week becomes fully remote, an email greets the wrong person or quotes a figure the company never published. Validating the output's format, the check most pipelines have, sees none of this. A wrong fact in a first email can cost the meeting; a wrong field sends a record to the wrong queue.
 
-Two fictional agents are audited here:
+Two fictional agents are audited here, one of each kind found in an outbound stack:
 
-- a **triage agent** that reads a job post and returns fields (function, work mode, region, languages, years of experience, salary) with a keep or drop decision;
-- an **outreach agent** that reads a company page and returns a short dossier, each fact with the sentence it comes from, and a first email.
+- a **qualification agent** that reads a record and returns fields with a keep or drop decision. In the demo the records are job posts (function, work mode, region, languages, years of experience, salary); the same checks apply to leads or accounts: each field must come from the source, and the decision must follow from the fields;
+- a **research and outreach agent** that reads a company page and returns a short dossier, each fact with the sentence it comes from, and a first email.
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    A["<b>Agent output</b><br/>job-post triage, or company dossier + first email"] --> B["<b>Fixed checks in code</b><br/>schema · quotes · numbers · names · language · length"]
+    A["<b>Agent output</b><br/>qualified record, or account dossier + first email"] --> B["<b>Fixed checks in code</b><br/>schema · quotes · numbers · names · language · length"]
     B -- "a check flags it" --> H["<b>Held</b><br/>back to the agent once with the reason,<br/>then to a person if still flagged"]
     B -- "no flag" --> P["<b>Passed</b><br/>a stable 20% sample is read by a person"]
     H -- "error found by a check" --> C["<b>Error catalogue</b><br/>each kind of error has an owner"]
@@ -57,7 +57,7 @@ Some of the planted errors in the main fictional set, and what the checks say:
 
 ## Offline evaluation
 
-A held-out set (16 triage outputs, 12 drafts, 22 planted errors) was written and committed before the checks were first run on it. First run, against schema validation alone:
+A held-out set (16 qualification outputs, 12 dossiers with their email, 22 planted errors) was written and committed before the checks were first run on it. First run, against schema validation alone:
 
 | Measure | Fixed checks | Schema check only |
 |---|---:|---:|
@@ -79,7 +79,7 @@ python -m audit.report              # monitoring report for the run
 python -m unittest discover -s tests -t .
 ```
 
-The profile the triage decision follows, the length limit and the banned phrases are in `audit/config.json` (default configuration).
+The profile the keep or drop decision follows, the length limit and the banned phrases are in `audit/config.json` (default configuration).
 
 ## Layout
 
