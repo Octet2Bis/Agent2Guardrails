@@ -1,0 +1,23 @@
+{
+  "profile": {
+    "work_modes": ["full_remote"],
+    "regions": ["europe"],
+    "languages_spoken": ["en", "fr"],
+    "functions": ["growth", "revops", "marketing_ops", "crm", "lifecycle", "gtm_engineering"],
+    "max_years_required": 5
+  },
+  "functions_known": ["growth", "revops", "marketing_ops", "crm", "lifecycle", "gtm_engineering",
+                      "customer_success", "sales", "support", "finance", "engineering", "other"],
+  "non_target_titles": ["customer success", "account executive", "account manager", "support",
+                        "customer care", "business development", "sales manager", "sdr", "bdr"],
+  "drafts": {
+    "max_words": 130,
+    "banned_phrases": ["i hope this email finds you well", "i hope this finds you well",
+                       "synergy", "synergies", "game-changer", "game changer", "guarantee",
+                       "revolutionary", "just following up", "touch base", "circle back",
+                       "j'espère que vous allez bien", "je me permets de vous relancer"]
+  },
+  "review": {
+    "sample_rate": 0.2
+  }
+}
