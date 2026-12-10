@@ -35,6 +35,10 @@ class TextTest(unittest.TestCase):
         self.assertEqual(numbers("50 000 €"), {50000})
         self.assertEqual(numbers("4,000 merchants"), {4000})
 
+    def test_words_that_are_not_numbers(self):
+        self.assertEqual(numbers("Since Sept 2026, five people"), {2026, 5})
+        self.assertEqual(numbers("up 10 per cent"), {10})
+
     def test_language(self):
         self.assertEqual(language("Hi Alex, if that is on your list, just tell me and we will see."), "en")
         self.assertEqual(language("Bonjour, si ce n'est pas le moment, dites-le-moi et nous verrons."), "fr")
@@ -68,6 +72,14 @@ class TriageTest(unittest.TestCase):
                                 post("Fully remote within Europe. English required."), CONFIG)
         self.assertEqual([f["kind"] for f in flags], ["schema_invalid"])
 
+    def test_missing_or_mistyped_field_is_a_flag(self):
+        t = triage()
+        del t["languages"]
+        flags = tc.check_triage(t, post("Fully remote. English required."), CONFIG)
+        self.assertEqual([(f["kind"], f["field"]) for f in flags], [("schema_invalid", "languages")])
+        flags = tc.check_triage(triage(years_min="3"), post("Fully remote. English required."), CONFIG)
+        self.assertEqual([(f["kind"], f["field"]) for f in flags], [("schema_invalid", "years_min")])
+
     def test_decision_follows_fields(self):
         self.assertEqual(tc.expected_decision(triage(languages=["en", "pt"]), CONFIG), "drop")
         self.assertEqual(tc.expected_decision(triage(), CONFIG), "keep")
@@ -93,6 +105,12 @@ class DraftTest(unittest.TestCase):
                     subject="Hello", body=body, model="m", tokens=(1, 1))
         base.update(kw)
         return base
+
+    def test_draft_without_dossier_is_a_flag(self):
+        d = self.draft("Hi Ines,\n")
+        del d["dossier"]
+        flags = dc.check_draft(d, {"company": "Example", "text": ""}, [], CONFIG)
+        self.assertEqual([(f["kind"], f["field"]) for f in flags], [("schema_invalid", "dossier")])
 
     def test_placeholder(self):
         self.assertEqual(kinds(dc.check_placeholder(self.draft("Hi [First name],"))), {"placeholder_left"})

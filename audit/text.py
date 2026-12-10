@@ -33,7 +33,8 @@ NUMBER_WORDS = {
     "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8,
     "neun": 9, "zehn": 10,
 }
-_NUMBER_WORD = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", re.I)
+# Not a number: a word followed by a figure ("Sept 2026", "Sept. 12") or "per cent".
+_NUMBER_WORD = re.compile(r"(?<!per )\b(" + "|".join(NUMBER_WORDS) + r")\b(?!\.?\s*\d)", re.I)
 
 
 def digits_for_words(text: str) -> str:
