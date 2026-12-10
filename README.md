@@ -1,4 +1,4 @@
-# ai-agent-audit
+# Agent2Guardrails
 
 A control layer for AI agents in a go-to-market stack: nothing an agent returns reaches the CRM or a prospect before it is checked. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person.
 

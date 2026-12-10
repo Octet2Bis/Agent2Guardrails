@@ -67,8 +67,24 @@ def _first(patterns: list[str], text: str) -> str | None:
     return None
 
 
+FIELD_TYPES = {"decision": str, "function": str, "work_mode": str, "region": str,
+               "languages": list, "years_min": (int, type(None)),
+               "salary_text": (str, type(None)), "rationale": str}
+
+
 def check_schema(t: dict, config: dict) -> list[dict]:
+    # A missing field or a value of the wrong type is reported here, and the
+    # checks that would read it are skipped (see check_triage).
     out = []
+    for field, kind in FIELD_TYPES.items():
+        if field not in t:
+            out.append(flag(t["id"], "schema_invalid", field, "missing"))
+        elif not isinstance(t[field], kind) or isinstance(t[field], bool):
+            out.append(flag(t["id"], "schema_invalid", field, f"{t[field]!r} has the wrong type"))
+        elif field == "languages" and not all(isinstance(x, str) for x in t[field]):
+            out.append(flag(t["id"], "schema_invalid", field, f"{t[field]!r} is not a list of codes"))
+    if out:
+        return out
     for field, allowed in ENUMS.items():
         if t[field] not in allowed:
             out.append(flag(t["id"], "schema_invalid", field, f"{t[field]!r} is not one of {sorted(allowed)}"))
@@ -77,7 +93,7 @@ def check_schema(t: dict, config: dict) -> list[dict]:
     bad = [code for code in t["languages"] if code not in LANGUAGE_CODES]
     if bad:
         out.append(flag(t["id"], "schema_invalid", "languages", f"unknown codes {bad}"))
-    if t["years_min"] is not None and (not isinstance(t["years_min"], int) or t["years_min"] < 0):
+    if t["years_min"] is not None and t["years_min"] < 0:
         out.append(flag(t["id"], "schema_invalid", "years_min", f"{t['years_min']!r}"))
     return out
 
@@ -122,8 +138,6 @@ def experience_years(text: str) -> tuple[set[int], set[int]]:
 
 
 def check_years(t: dict, post: dict) -> list[dict]:
-    if t["years_min"] is not None and not isinstance(t["years_min"], int):
-        return []
     tied, other = experience_years(post["text"])
     n = t["years_min"]
     if n is None:
@@ -227,14 +241,17 @@ def check_triage(t: dict, post: dict, config: dict) -> list[dict]:
     invalid = {f["field"] for f in flags}
     # A field outside its schema is reported once; the checks that read it are skipped.
     if "work_mode" not in invalid:
-        flags += check_work_mode(t, post) + check_rationale(t)
+        flags += check_work_mode(t, post)
+    if not invalid & {"work_mode", "years_min", "rationale"}:
+        flags += check_rationale(t)
     if "region" not in invalid:
         flags += check_region(t, post)
     if "years_min" not in invalid:
         flags += check_years(t, post)
     if "languages" not in invalid:
         flags += check_languages(t, post)
-    flags += check_salary(t, post)
+    if "salary_text" not in invalid:
+        flags += check_salary(t, post)
     if "function" not in invalid:
         flags += check_function(t, post, config)
     if not invalid:

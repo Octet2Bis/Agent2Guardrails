@@ -98,7 +98,22 @@ def check_language(d: dict) -> list[dict]:
     return []
 
 
+def check_draft_schema(d: dict) -> list[dict]:
+    out = [flag(d["id"], "schema_invalid", f, "missing or not text")
+           for f in ("subject", "body", "contact_name", "language")
+           if not isinstance(d.get(f), str) or not d[f].strip()]
+    dossier = d.get("dossier")
+    if not isinstance(dossier, list) or not all(
+            isinstance(x, dict) and isinstance(x.get("fact"), str) and isinstance(x.get("quote"), str)
+            for x in dossier):
+        out.append(flag(d["id"], "schema_invalid", "dossier", "not a list of {fact, quote}"))
+    return out
+
+
 def check_draft(d: dict, page: dict, all_companies: list[str], config: dict) -> list[dict]:
+    invalid = check_draft_schema(d)
+    if invalid:
+        return invalid
     return (check_placeholder(d) + check_greeting(d) + check_company(d, page, all_companies)
             + check_quotes(d, page) + check_facts(d) + check_body_numbers(d)
             + check_length(d, config) + check_banned(d, config) + check_language(d))
