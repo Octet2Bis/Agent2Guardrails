@@ -1,15 +1,6 @@
 # ai-agent-audit
 
-A control layer for AI agents in a go-to-market stack: nothing an agent returns reaches the CRM or a prospect before it is checked. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person. Measured on planted errors in fictional data.
-
-## Why
-
-Sales and RevOps teams now let agents qualify records, research accounts and draft first emails. An agent rarely fails in a visible way: it fills every field, with confidence. A company that closed its Berlin office is said to be opening one, "40 years of heritage" becomes 40 years of experience, an office twice a week becomes fully remote, an email greets the wrong person or quotes a figure the company never published. Validating the output's format, the check most pipelines have, sees none of this. A wrong fact in a first email can cost the meeting; a wrong field sends a record to the wrong queue.
-
-Two fictional agents are audited here, one of each kind found in an outbound stack:
-
-- a **qualification agent** that reads a record and returns fields with a keep or drop decision. In the demo the records are job posts (function, work mode, region, languages, years of experience, salary); the same checks apply to leads or accounts: each field must come from the source, and the decision must follow from the fields;
-- a **research and outreach agent** that reads a company page and returns a short dossier, each fact with the sentence it comes from, and a first email.
+A control layer for AI agents in a go-to-market stack: nothing an agent returns reaches the CRM or a prospect before it is checked. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person.
 
 ## How it works
 
@@ -39,9 +30,18 @@ flowchart LR
 
 The full table, kind by kind, is in [docs/error-catalogue.md](docs/error-catalogue.md).
 
+## Why
+
+Sales and RevOps teams now let agents qualify records, research accounts and draft first emails. An agent rarely fails in a visible way: it fills every field, with confidence. A company that closed its Berlin office is said to be opening one, "40 years of heritage" becomes 40 years of experience, an office twice a week becomes fully remote, an email greets the wrong person or quotes a figure the company never published. Validating the output's format, the check most pipelines have, sees none of this. A wrong fact in a first email can cost the meeting; a wrong field sends a record to the wrong queue.
+
+Two fictional agents are audited here, one of each kind found in an outbound stack:
+
+- a **qualification agent** that reads a record and returns fields with a keep or drop decision. In the demo the records are job posts (function, work mode, region, languages, years of experience, salary); the same checks apply to leads or accounts: each field must come from the source, and the decision must follow from the fields;
+- a **research and outreach agent** that reads a company page and returns a short dossier, each fact with the sentence it comes from, and a first email.
+
 ## Example output
 
-Some of the planted errors in the main fictional set, and what the checks say:
+Some fictional agent outputs, and what the checks say:
 
 | Output | What the agent wrote | What the source says | Flag |
 |---|---|---|---|
@@ -55,42 +55,26 @@ Some of the planted errors in the main fictional set, and what the checks say:
 
 `python -m audit.run` prints each flag with the words that show it, and writes the review queue to `out/<set>/review_queue.csv`.
 
-## Offline evaluation
+## Try it
 
-A held-out set (16 qualification outputs, 12 dossiers with their email, 22 planted errors) was written and committed before the checks were first run on it. First run, against schema validation alone:
-
-| Measure | Fixed checks | Schema check only |
-|---|---:|---:|
-| Planted errors a fixed check is meant to find, found | 14/20 | 1/20 |
-| Outputs with an error that are held | 15/21 | 1/21 |
-| Outputs without error that are held | 3/7 | 0/7 |
-
-The misses and false flags of that run (numbers written in words, a German post, "Dear Ms Weber") were then fixed. The method, the full tables and each difference are in [docs/evaluation.md](docs/evaluation.md). The agent outputs are written by hand, so that what the checks should find is known in advance; the same person wrote the checks and the planted errors, and no model is called. Token counts in the fixtures are illustrative.
-
-## Run
-
-Requires Python 3.10 or later; no package to install.
+Requires Python 3.10 or later; nothing to install.
 
 ```sh
-python -m audit.run                 # run the checks on the main set, write out/dev/
-python -m audit.run --set holdout   # same on the held-out set
-python -m audit.evaluate            # compare the flags with the planted errors
-python -m audit.report              # monitoring report for the run
-python -m unittest discover -s tests -t .
+python -m audit.run      # run the checks on the fictional outputs: held, passed, review sample
+python -m audit.report   # the report after the batch: held share by check and by model, tokens per usable output
 ```
 
 The profile the keep or drop decision follows, the length limit and the banned phrases are in `audit/config.json` (default configuration).
 
-## Layout
+## Inside
 
 | Path | What it holds |
 |---|---|
-| `fixtures/` | how a source and an agent output are described (`world.py`), the main set (`dev.py`) and the held-out set (`holdout.py`) |
+| `fixtures/` | the fictional sources (job posts, company pages) and the agent outputs read from them |
 | `audit/text.py` | normalising text, reading numbers in figures or words, telling English from French |
 | `audit/triage_checks.py`, `audit/draft_checks.py` | the fixed checks |
 | `audit/run.py` | runs the checks, holds flagged outputs, samples the others for review |
-| `audit/evaluate.py` | compares the flags with the planted errors |
 | `audit/report.py` | the monitoring report |
-| `docs/` | [checks](docs/checks.md), [error catalogue](docs/error-catalogue.md), [review and monitoring](docs/review-and-monitoring.md), [evaluation](docs/evaluation.md) |
+| `docs/` | [checks](docs/checks.md), [error catalogue](docs/error-catalogue.md), [review and monitoring](docs/review-and-monitoring.md) |
 
 All companies, people, posts and pages are fictional; domains end in `.example`.
