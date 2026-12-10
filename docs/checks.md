@@ -33,6 +33,6 @@ Every check below is code: it reads the source and the output, and quotes the wo
 | Phrases | `banned_phrase` | Phrases listed in `audit/config.json`. |
 | Language | `wrong_language` | The email is written in the contact's language (counted on common short words). |
 
-## What the checks do not see
+## Left to a person
 
 Whether a quote supports the fact drawn from it ("closed our Berlin office" turned into "opened a Berlin office"), the tone of an email, and a title that hides another job ("Growth Partner" with a sales quota). These are left to the review sample (see [review-and-monitoring.md](review-and-monitoring.md)).
