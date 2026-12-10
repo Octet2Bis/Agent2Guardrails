@@ -58,6 +58,11 @@ def numbers(text: str) -> set[float]:
     return found
 
 
+def show(values: set[float]) -> str:
+    """Numbers as a person writes them: 12, not 12.0."""
+    return ", ".join(str(int(v)) if float(v).is_integer() else str(v) for v in sorted(values))
+
+
 def words(text: str) -> list[str]:
     return re.findall(r"[\w'’-]+", text)
 

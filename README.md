@@ -1,19 +1,71 @@
 # ai-agent-audit
 
-Work in progress. An audit of what two AI agents return: a triage agent that reads job posts and decides keep or drop, and an outreach agent that writes a short company dossier and a first email. Errors are planted in the agents' outputs; fixed checks in code look for them, a review sample covers what code cannot judge, and each kind of error gets an owner: the agent, a fixed rule, or a person.
+An audit of what AI agents return, before anything they produce is used. Fixed checks in code catch what can be checked word for word; a stable review sample covers what needs judgment; each kind of error gets an owner: the agent, a fixed rule, or a person. Measured on planted errors in fictional data.
 
-Only fictional data is used in this repository. The agent outputs are written by hand, with their errors, so that what the checks should find is known in advance.
+## Why
 
-## Status
+An agent rarely fails in a visible way: it fills every field, with confidence. "40 years of heritage" becomes 40 years of experience, a team that meets at the office twice a week becomes fully remote, an email greets the wrong person or quotes a figure the company never published. Validating the output's format, the check most pipelines have, sees none of this.
 
-| Step | State |
-|---|---|
-| Fictional sources and agent outputs, errors planted and listed | done |
-| Fixed checks on triage outputs and on dossiers and emails | done |
-| Held outputs, review queue and a stable review sample | done |
-| Error catalogue: agent, fixed rule or person | done ([docs/error-catalogue.md](docs/error-catalogue.md)) |
-| Monitoring report: held share by check, by model, tokens per usable output | done |
-| Offline evaluation on a held-out set, against schema validation alone | done: results and the differences found in [docs/evaluation.md](docs/evaluation.md) |
+Two fictional agents are audited here:
+
+- a **triage agent** that reads a job post and returns fields (function, work mode, region, languages, years of experience, salary) with a keep or drop decision;
+- an **outreach agent** that reads a company page and returns a short dossier, each fact with the sentence it comes from, and a first email.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["<b>Agent output</b><br/>job-post triage, or company dossier + first email"] --> B["<b>Fixed checks in code</b><br/>schema · quotes · numbers · names · language · length"]
+    B -- "a check flags it" --> H["<b>Held</b><br/>back to the agent once with the reason,<br/>then to a person if still flagged"]
+    B -- "no flag" --> P["<b>Passed</b><br/>a stable 20% sample is read by a person"]
+    H -- "error found by a check" --> C["<b>Error catalogue</b><br/>each kind of error has an owner"]
+    P -- "error seen in review" --> C
+    C --> R["<b>Report after each batch</b><br/>held share by check and by model · tokens per usable output"]
+    classDef key fill:#e3eefb,stroke:#2f6fd0,stroke-width:2px,color:#111
+    classDef out fill:#f3f3f3,stroke:#999,color:#333
+    class B key
+    class H out
+```
+
+Who fixes what follows three questions: can code decide it exactly, does the error cost a lot if it slips through, does the agent make it often.
+
+```mermaid
+flowchart LR
+    E["<b>A kind of error</b>"] --> Q["<b>Can code decide it<br/>word for word?</b>"]
+    Q -- "yes" --> R["<b>Fixed rule</b><br/>schema, quotes, numbers, names,<br/>the decision computed from the fields"]
+    Q -- "partly: wordings vary" --> A["<b>Agent, with a rule as a guard</b><br/>the agent quotes the sentence it used,<br/>the rule catches the known wordings"]
+    Q -- "no: it needs judgment" --> P["<b>Person</b><br/>a meaning reversed, the tone,<br/>a title that hides another job"]
+```
+
+The full table, kind by kind, is in [docs/error-catalogue.md](docs/error-catalogue.md).
+
+## Example output
+
+Some of the planted errors in the main fictional set, and what the checks say:
+
+| Output | What the agent wrote | What the source says | Flag |
+|---|---|---|---|
+| t03 | years of experience: 40 | "Velmora carries 40 years of heritage… 2+ years of experience with lifecycle tools" | `years_wrong_context` |
+| t20 | work mode: fully remote | "we meet at the Amsterdam office every Tuesday and Thursday" | `work_mode_unsupported` |
+| t06 | salary: "55k EUR" | the post gives no salary | `salary_not_in_source` |
+| m02 | "Hi Lukas," | the contact is Jonas Weber | `wrong_name` |
+| m04 | "Congratulations on raising 12 million euros" | the dossier says 10 million | `number_not_in_dossier` |
+| m05 | quote: "we plan to double the sales team in 2027" | not on the company page | `quote_not_in_source` |
+| m09 | "Congratulations on the new Berlin office" | "This year we closed our Berlin office" | none: the quote is real, only reading it shows the meaning was reversed; left to the review sample |
+
+`python -m audit.run` prints each flag with the words that show it, and writes the review queue to `out/<set>/review_queue.csv`.
+
+## Offline evaluation
+
+A held-out set (16 triage outputs, 12 drafts, 22 planted errors) was written and committed before the checks were first run on it. First run, against schema validation alone:
+
+| Measure | Fixed checks | Schema check only |
+|---|---:|---:|
+| Planted errors a fixed check is meant to find, found | 14/20 | 1/20 |
+| Outputs with an error that are held | 15/21 | 1/21 |
+| Outputs without error that are held | 3/7 | 0/7 |
+
+The misses and false flags of that run (numbers written in words, a German post, "Dear Ms Weber") were then fixed. The method, the full tables and each difference are in [docs/evaluation.md](docs/evaluation.md). The agent outputs are written by hand, so that what the checks should find is known in advance; the same person wrote the checks and the planted errors, and no model is called. Token counts in the fixtures are illustrative.
 
 ## Run
 
@@ -31,15 +83,14 @@ The profile the triage decision follows, the length limit and the banned phrases
 
 ## Layout
 
-- `fixtures/world.py`: how a source and an agent output are described
-- `fixtures/dev.py`: the main set: job posts, company pages, agent outputs and their planted errors
-- `fixtures/holdout.py`: the held-out set, kept apart for the evaluation
-- `audit/text.py`: normalising text, reading numbers, telling English from French
-- `audit/triage_checks.py`, `audit/draft_checks.py`: the fixed checks
-- `audit/run.py`: runs the checks, holds flagged outputs, samples the others for review
-- `audit/evaluate.py`: compares the flags with the planted errors
-- `audit/report.py`: the monitoring report
-- `docs/checks.md`: what each check looks at
-- `docs/error-catalogue.md`: who should fix each kind of error, and why
-- `docs/review-and-monitoring.md`: what happens to an output, what to watch, what to do
-- `docs/evaluation.md`: how the evaluation is made, and the results
+| Path | What it holds |
+|---|---|
+| `fixtures/` | how a source and an agent output are described (`world.py`), the main set (`dev.py`) and the held-out set (`holdout.py`) |
+| `audit/text.py` | normalising text, reading numbers in figures or words, telling English from French |
+| `audit/triage_checks.py`, `audit/draft_checks.py` | the fixed checks |
+| `audit/run.py` | runs the checks, holds flagged outputs, samples the others for review |
+| `audit/evaluate.py` | compares the flags with the planted errors |
+| `audit/report.py` | the monitoring report |
+| `docs/` | [checks](docs/checks.md), [error catalogue](docs/error-catalogue.md), [review and monitoring](docs/review-and-monitoring.md), [evaluation](docs/evaluation.md) |
+
+All companies, people, posts and pages are fictional; domains end in `.example`.

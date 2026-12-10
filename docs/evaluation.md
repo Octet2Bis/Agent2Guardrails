@@ -150,4 +150,4 @@ Fixed then: numbers written in words (English, French, German), placeholders suc
 
 Kept as it is: a quote must be copied word for word. A reworded quote is still flagged; the agent is asked to copy the sentence, not to rewrite it.
 
-Run again on set 1 after the fixes: planted errors a fixed check is meant to find, found 19/20; outputs with an error that are held 19/21; outputs without error that are held 1/7 (the reworded quote). The remaining miss is `n10`, at the limit as noted above; the two outputs with a judgment error pass the checks and are left to the review sample. These figures no longer measure anything new: the fixes were written with set 1 in view. The next measure needs a new held-out set.
+Run again on set 1 after the fixes: planted errors a fixed check is meant to find, found 19/20; outputs with an error that are held 19/21; outputs without error that are held 1/7 (the reworded quote). The remaining miss is `n10`, at the limit as noted above; the two outputs with a judgment error pass the checks and are left to the review sample. These figures no longer measure anything new: the fixes were written with set 1 in view.

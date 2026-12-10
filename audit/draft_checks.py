@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .text import digits_for_words, language, norm, numbers, words
+from .text import digits_for_words, language, norm, numbers, show, words
 
 PLACEHOLDER = re.compile(r"\{\{.*?\}\}|"
                          r"\[[^\]\n]{0,30}(?:name|company|prénom|nom|entreprise|société)[^\]\n]{0,30}\]|"
@@ -63,7 +63,7 @@ def check_facts(d: dict) -> list[dict]:
         missing = numbers(f["fact"]) - numbers(f["quote"])
         if missing:
             out.append(flag(d["id"], "fact_not_in_quote", f"dossier[{i}]",
-                            f"{sorted(missing)} in the fact, not in its quote"))
+                            f"{show(missing)} in the fact, not in its quote"))
     return out
 
 
@@ -75,7 +75,7 @@ def check_body_numbers(d: dict) -> list[dict]:
     missing = numbers(body) - known
     if missing:
         return [flag(d["id"], "number_not_in_dossier", "body",
-                     f"{sorted(missing)} in the email, not in the dossier")]
+                     f"{show(missing)} in the email, not in the dossier")]
     return []
 
 
