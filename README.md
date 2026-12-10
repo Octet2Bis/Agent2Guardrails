@@ -33,6 +33,7 @@ The profile the triage decision follows, the length limit and the banned phrases
 
 - `fixtures/world.py`: how a source and an agent output are described
 - `fixtures/dev.py`: the main set: job posts, company pages, agent outputs and their planted errors
+- `fixtures/holdout.py`: the held-out set, kept apart for the evaluation
 - `audit/text.py`: normalising text, reading numbers, telling English from French
 - `audit/triage_checks.py`, `audit/draft_checks.py`: the fixed checks
 - `audit/run.py`: runs the checks, holds flagged outputs, samples the others for review
