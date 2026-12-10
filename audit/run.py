@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 
 from .draft_checks import check_draft
-from .sets import ROOT, load, without_answers
+from .sets import ROOT, known_companies, load, without_answers
 from .triage_checks import check_schema, check_triage
 
 CONFIG = ROOT / "audit" / "config.json"
@@ -43,9 +43,7 @@ def audit(data: dict, config: dict, schema_only: bool = False) -> dict:
         post = data["posts"][t["post"]]
         flags += check_schema(t, config) if schema_only else check_triage(t, post, config)
     if not schema_only:
-        companies = [g["company"] for g in data["pages"].values()]
-        companies += [p["company"] for p in data["posts"].values()]
-        companies = sorted(set(companies))
+        companies = known_companies()
         for d in data["drafts"]:
             d = without_answers(d)
             flags += check_draft(d, data["pages"][d["account"]], companies, config)

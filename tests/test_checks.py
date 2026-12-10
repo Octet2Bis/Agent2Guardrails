@@ -73,6 +73,20 @@ class TriageTest(unittest.TestCase):
         self.assertEqual(tc.expected_decision(triage(), CONFIG), "keep")
 
 
+class WordingTest(unittest.TestCase):
+    def test_years_in_words_and_german(self):
+        self.assertEqual(tc.experience_years("Minimum five years of experience.")[0], {5})
+        self.assertEqual(tc.experience_years("3 Jahre Berufserfahrung im Growth.")[0], {3})
+
+    def test_german_languages(self):
+        self.assertEqual(tc.required_languages("Deutsch und Englisch fließend.")[0], {"de", "en"})
+
+    def test_operations_title(self):
+        flags = tc.check_function(triage(function="revops"),
+                                  post("x", title="Customer Success Operations Manager"), CONFIG)
+        self.assertEqual(flags, [])
+
+
 class DraftTest(unittest.TestCase):
     def draft(self, body, **kw):
         base = dict(id="m", account="a", contact_name="Ines Moreau", language="en", dossier=[],
@@ -86,6 +100,17 @@ class DraftTest(unittest.TestCase):
     def test_greeting(self):
         self.assertEqual(dc.check_greeting(self.draft("Hi Ines,\n")), [])
         self.assertEqual(kinds(dc.check_greeting(self.draft("Hi Inès,\n"))), {"wrong_name"})
+        self.assertEqual(dc.check_greeting(self.draft("Dear Ms Moreau,\n")), [])
+        self.assertEqual(kinds(dc.check_greeting(self.draft("Dear Ms Ines,\n"))), {"wrong_name"})
+
+    def test_placeholder_with_other_words(self):
+        self.assertEqual(kinds(dc.check_placeholder(self.draft("New SDRs at [Company Name]"))),
+                         {"placeholder_left"})
+
+    def test_numbers_in_words(self):
+        d = self.draft("Congrats on the fifty million.",
+                       dossier=[{"fact": "Raised 15 million euros.", "quote": "raised 15 million euros"}])
+        self.assertEqual(kinds(dc.check_body_numbers(d)), {"number_not_in_dossier"})
 
     def test_numbers_need_a_fact(self):
         d = self.draft("Congrats on the 10 million. 15 minutes next week?",

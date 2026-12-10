@@ -13,7 +13,7 @@ Only fictional data is used in this repository. The agent outputs are written by
 | Held outputs, review queue and a stable review sample | done |
 | Error catalogue: agent, fixed rule or person | done ([docs/error-catalogue.md](docs/error-catalogue.md)) |
 | Monitoring report: held share by check, by model, tokens per usable output | done |
-| Offline evaluation on a held-out set, against schema validation alone | to do |
+| Offline evaluation on a held-out set, against schema validation alone | done: results and the differences found in [docs/evaluation.md](docs/evaluation.md) |
 
 ## Run
 

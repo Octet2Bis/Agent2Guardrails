@@ -43,3 +43,17 @@ def load(name: str) -> dict:
 def without_answers(output: dict) -> dict:
     """The output as the checks see it: the planted errors are removed."""
     return {k: v for k, v in output.items() if k != "planted"}
+
+
+def known_companies() -> list[str]:
+    """Every company the system knows, across all sets: a stand-in for the
+    CRM's account list. An email naming one of them for another account is
+    flagged, whatever batch it came from."""
+    names: set[str] = set()
+    for path in sorted(FIXTURES.glob("*.py")):
+        if path.stem in {"world", "__init__"}:
+            continue
+        data = load(path.stem)
+        names |= {g["company"] for g in data["pages"].values()}
+        names |= {p["company"] for p in data["posts"].values()}
+    return sorted(names)

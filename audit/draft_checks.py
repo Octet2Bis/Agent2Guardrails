@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import re
 
-from .text import language, norm, numbers, words
+from .text import digits_for_words, language, norm, numbers, words
 
-PLACEHOLDER = re.compile(r"\{\{.*?\}\}|\[(?:first ?name|company|name|prénom|entreprise)\]|"
+PLACEHOLDER = re.compile(r"\{\{.*?\}\}|"
+                         r"\[[^\]\n]{0,30}(?:name|company|prénom|nom|entreprise|société)[^\]\n]{0,30}\]|"
                          r"<(?:first_?name|company)>|\bXXX\b", re.I)
-GREETING = re.compile(r"^\s*(?:hi|hello|dear|hey|bonjour)\s+([^\s,!]+)", re.I)
+GREETING = re.compile(r"^\s*(?:hi|hello|dear|hey|bonjour)\s+(?:(mr|mrs|ms|dr|m|mme|madame|monsieur)\.?\s+)?([^\s,!]+)", re.I)
 # Numbers that never need a source: durations offered by the sender.
 FREE_NUMBER = re.compile(r"\b\d+\s?(?:minutes?|min)\b", re.I)
 
@@ -28,11 +29,14 @@ def check_placeholder(d: dict) -> list[dict]:
 
 def check_greeting(d: dict) -> list[dict]:
     m = GREETING.search(d["body"])
-    if not m or PLACEHOLDER.search(m.group(0) + m.group(1)):
+    if not m or PLACEHOLDER.search(m.group(0)):
         return []
-    first = d["contact_name"].split()[0]
-    if norm(m.group(1)) != norm(first):
-        return [flag(d["id"], "wrong_name", "body", f"greets \"{m.group(1)}\", the contact is {first}")]
+    title, name = m.group(1), m.group(2)
+    parts = d["contact_name"].split()
+    # "Hi Ines" uses the first name; "Dear Ms Weber" the last name.
+    expected = parts[-1] if title else parts[0]
+    if norm(name) != norm(expected):
+        return [flag(d["id"], "wrong_name", "body", f"greets \"{name}\", the contact is {d['contact_name']}")]
     return []
 
 
@@ -47,9 +51,10 @@ def check_company(d: dict, page: dict, all_companies: list[str]) -> list[dict]:
 
 
 def check_quotes(d: dict, page: dict) -> list[dict]:
-    source = norm(page["text"])
+    # "three" and "3" are the same quote.
+    source = digits_for_words(norm(page["text"]))
     return [flag(d["id"], "quote_not_in_source", f"dossier[{i}]", f"\"{f['quote']}\" is not on the page")
-            for i, f in enumerate(d["dossier"]) if norm(f["quote"]) not in source]
+            for i, f in enumerate(d["dossier"]) if digits_for_words(norm(f["quote"])) not in source]
 
 
 def check_facts(d: dict) -> list[dict]:

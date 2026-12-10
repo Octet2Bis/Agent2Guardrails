@@ -20,9 +20,32 @@ def norm(text: str) -> str:
 _NUMBER = re.compile(r"(?<![\w.])(\d{1,3}(?:[ ,.  ]\d{3})+|\d+(?:[.,]\d{1,2})?)(\s?[kK]\b)?")
 
 
+# Numbers written in words. "one", "un" and "une" are left out: they are
+# far more often an article than a figure.
+NUMBER_WORDS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
+    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    "hundred": 100,
+    "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "sept": 7, "huit": 8, "neuf": 9,
+    "dix": 10, "douze": 12, "quinze": 15, "vingt": 20, "trente": 30, "quarante": 40,
+    "cinquante": 50, "soixante": 60, "cent": 100,
+    "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8,
+    "neun": 9, "zehn": 10,
+}
+_NUMBER_WORD = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", re.I)
+
+
+def digits_for_words(text: str) -> str:
+    """'five years' -> '5 years'."""
+    return _NUMBER_WORD.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text)
+
+
 def numbers(text: str) -> set[float]:
-    """Every number written in the text, thousands separators removed, k expanded."""
+    """Every number in the text, written in figures or in words; thousands
+    separators removed, k expanded."""
     found: set[float] = set()
+    text = digits_for_words(text)
     for m in _NUMBER.finditer(text.translate(_QUOTES)):
         raw, k = m.group(1), m.group(2)
         if re.fullmatch(r"\d{1,3}(?:[ ,.  ]\d{3})+", raw):

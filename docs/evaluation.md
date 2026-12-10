@@ -140,6 +140,14 @@ What the differences show:
 - Company: the email named a company from another batch; the check only knew the companies of the batch it was run on.
 - German post: language names and "Jahre Berufserfahrung" were not read, which gave two false flags and missed the German requirement.
 - Greeting: "Dear Ms Weber" was read as a greeting to "Ms".
-- Quote: a quote with "three" where the page says "3" was flagged, though its meaning is the same.
+- Quote: a quote reworded by the agent ("three" for "3", part of the sentence left out) was flagged, though its meaning is the same.
 - Function: "Customer Success Operations Manager" is an operations role; the title rule flagged it.
 - `n10` was planted as too long, but it has 130 words by the check's count, exactly the limit. The planted error was written without counting; it is left as it was frozen.
+
+### After the fixes (set 1 is now seen)
+
+Fixed then: numbers written in words (English, French, German), placeholders such as `[Company Name]`, German language names and "Jahre Berufserfahrung", greetings with a title ("Dear Ms Weber" is checked against the last name), titles of operations roles next to customer success, and company names checked against every account the system knows rather than the current batch only.
+
+Kept as it is: a quote must be copied word for word. A reworded quote is still flagged; the agent is asked to copy the sentence, not to rewrite it.
+
+Run again on set 1 after the fixes: planted errors a fixed check is meant to find, found 19/20; outputs with an error that are held 19/21; outputs without error that are held 1/7 (the reworded quote). The remaining miss is `n10`, at the limit as noted above; the two outputs with a judgment error pass the checks and are left to the review sample. These figures no longer measure anything new: the fixes were written with set 1 in view. The next measure needs a new held-out set.

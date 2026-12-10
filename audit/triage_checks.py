@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .text import norm, numbers, sentences
+from .text import digits_for_words, norm, numbers, sentences
 
 ENUMS = {
     "decision": {"keep", "drop"},
@@ -40,15 +40,17 @@ EUROPE = [r"\beurope\b", r"\beuropean\b", r"\beu\b", r"\bl'europe\b", r"\buk\b",
 LANGUAGES = {"english": "en", "anglais": "en", "french": "fr", "français": "fr",
              "german": "de", "allemand": "de", "spanish": "es", "espagnol": "es",
              "portuguese": "pt", "portugais": "pt", "italian": "it", "italien": "it",
-             "dutch": "nl", "néerlandais": "nl"}
+             "dutch": "nl", "néerlandais": "nl",
+             "englisch": "en", "französisch": "fr", "deutsch": "de", "spanisch": "es",
+             "portugiesisch": "pt", "italienisch": "it", "niederländisch": "nl"}
 LANGUAGE_WORDS = re.compile(r"\b(" + "|".join(LANGUAGES) + r")\b")
 REQUIREMENT = re.compile(r"required|requis|fluent|native|courant|bilingue|working language|"
-                         r"must|speak|parl|\bc1\b|\bc2\b")
+                         r"must|speak|parl|\bc1\b|\bc2\b|fließend|erforderlich|verhandlungssicher")
 OPTIONAL_AFTER = re.compile(r"^\W*(?:is |are )?(?:a plus|nice to have|un plus|apprécié|bonus)")
-JOINERS = re.compile(r"\b(?:and|et|or|ou)\b|[,&/.\s]")
+JOINERS = re.compile(r"\b(?:and|et|or|ou|und|oder)\b|[,&/.\s]")
 
-YEARS = re.compile(r"(\d+)\s?\+?\s?[- ]?(?:years?|yrs?|ans?)\b")
-EXPERIENCE_AFTER = re.compile(r"^[\w\s'-]{0,12}?(?:experience|expérience|d'expérience)")
+YEARS = re.compile(r"(\d+)\s?\+?\s?[- ]?(?:years?|yrs?|ans?|jahre?n?)\b")
+EXPERIENCE_AFTER = re.compile(r"^[\w\s'-]{0,12}?(?:experience|expérience|d'expérience|erfahrung)")
 WRONG_CONTEXT = re.compile(r"heritage|founded|fondée?|history|histoire|anniversary|"
                            r"since|depuis|\bago\b|il y a|year-old|years old|ans d'existence")
 
@@ -105,13 +107,14 @@ def check_region(t: dict, post: dict) -> list[dict]:
 
 def experience_years(text: str) -> tuple[set[int], set[int]]:
     """Years tied to experience, and years used in another sense (heritage, company age)."""
-    text = norm(text)
+    text = digits_for_words(norm(text))
     tied, other = set(), set()
     for m in YEARS.finditer(text):
         n = int(m.group(1))
         after = text[m.end():m.end() + 30]
         around = text[max(0, m.start() - 25):m.end() + 25]
-        if EXPERIENCE_AFTER.search(after) or re.search(r"experience|expérience", text[max(0, m.start() - 20):m.start()]):
+        before = text[max(0, m.start() - 20):m.start()]
+        if EXPERIENCE_AFTER.search(after) or re.search(r"experience|expérience|erfahrung", before):
             tied.add(n)
         elif WRONG_CONTEXT.search(around):
             other.add(n)
@@ -179,7 +182,9 @@ def check_salary(t: dict, post: dict) -> list[dict]:
 def check_function(t: dict, post: dict, config: dict) -> list[dict]:
     title = norm(post["title"])
     hit = next((w for w in config["non_target_titles"] if re.search(rf"\b{re.escape(w)}\b", title)), None)
-    if hit and t["function"] in config["profile"]["functions"]:
+    # "Customer Success Operations" is an operations role, not customer success.
+    operations = re.search(r"\b(?:operations|ops)\b", title)
+    if hit and not operations and t["function"] in config["profile"]["functions"]:
         return [flag(t["id"], "function_mismatch", "function",
                      f"{t['function']}, but the title says \"{hit}\"")]
     return []
